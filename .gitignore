@@ -1,10 +1,15 @@
+# Build files
 target/
 *.class
 *.jar
 *.war
 
+# IDE
 .idea/
 .vscode/
 *.iml
 
+# Environment variables
 .env
+.env.*
+!.env.example
