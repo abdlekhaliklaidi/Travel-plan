@@ -1,4 +1,3 @@
-
 services:
   postgres:
     image: postgres:17
@@ -7,9 +6,7 @@ services:
     environment:
       POSTGRES_DB: travel_users
       POSTGRES_USER: travel_admin
-      POSTGRES_PASSWORD: travel_password
-    # ports:
-    #   - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
       - "5433:5432"
     volumes:
@@ -19,6 +16,47 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - travel-network
+
+  user-service:
+    build:
+      context: ./user-service
+    container_name: travel-user-service
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/travel_users
+      SPRING_DATASOURCE_USERNAME: travel_admin
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - travel-network
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+    container_name: travel-gateway
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8080
+      USER_SERVICE_URL: http://user-service:8081
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - user-service
+    networks:
+      - travel-network
 
 volumes:
   postgres_data:
+
+networks:
+  travel-network:
+    driver: bridge
